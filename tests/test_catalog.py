@@ -235,3 +235,15 @@ def test_upgrade_db_preserves_existing_data_and_backfills_origins(tmp_path):
         ).fetchone()
         assert product["code"] == "US"
         assert db.execute("SELECT number FROM orders").fetchone()["number"] == "CS-EXISTING"
+
+
+def test_cards_warn_when_stock_is_low(client):
+    body = client.get("/").data.decode()
+    cards = body.split('<li class="card">')[1:]
+    lamp = next(card for card in cards if "Brass Desk Lamp" in card)
+    stand = next(card for card in cards if "Walnut Monitor Stand" in card)
+    cup = next(card for card in cards if "Ceramic Pen Cup" in card)
+    assert "Only 8 left" in lamp
+    assert "tag-low" not in stand
+    assert "Sold out" in cup
+    assert "tag-low" not in cup
